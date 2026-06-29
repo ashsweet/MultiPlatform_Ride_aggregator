@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ride Aggregator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 0;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #8892b0;
+            font-size: 1.1rem;
+        }
+
+        .disclaimer {
+            background: rgba(255, 193, 7, 0.1);
+            border: 1px solid rgba(255, 193, 7, 0.3);
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            color: #ffc107;
+            text-align: center;
+        }
+
+        .search-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #ccd6f6;
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #00d9ff;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        input::placeholder {
+            color: #5a6a8a;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .checkbox-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .checkbox-item input {
+            width: auto;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            border: none;
+            border-radius: 12px;
+            color: #1a1a2e;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 217, 255, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-section {
+            display: none;
+        }
+
+        .results-section.active {
+            display: block;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            display: none;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #00d9ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .recommended-card {
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.1), rgba(0, 255, 136, 0.1));
+            border: 2px solid #00d9ff;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .recommended-badge {
+            display: inline-block;
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            color: #1a1a2e;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .ride-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+        }
+
+        .ride-card:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateX(5px);
+        }
+
+        .ride-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .provider-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .provider-logo {
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .provider-logo.uber { background: #000; }
+        .provider-logo.ola { background: #1c8c3c; }
+        .provider-logo.rapido { background: #ffc500; color: #000; }
+        .provider-logo.indrive { background: #00c853; }
+
+        .provider-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .vehicle-type {
+            color: #8892b0;
+            font-size: 0.9rem;
+        }
+
+        .price-info {
+            text-align: right;
+        }
+
+        .price {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #00ff88;
+        }
+
+        .price-note {
+            color: #8892b0;
+            font-size: 0.75rem;
+        }
+
+        .eta {
+            color: #8892b0;
+            font-size: 0.9rem;
+        }
+
+        .reasons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .reason-tag {
+            background: rgba(0, 217, 255, 0.1);
+            color: #00d9ff;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+
+        .negotiated-tag {
+            background: rgba(0, 255, 136, 0.1);
+            color: #00ff88;
+        }
+
+        .book-btn {
+            display: inline-block;
+            padding: 10px 24px;
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            color: #1a1a2e;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .book-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 217, 255, 0.3);
+        }
+
+        .savings-banner {
+            background: linear-gradient(90deg, rgba(0, 255, 136, 0.1), rgba(0, 217, 255, 0.1));
+            border: 1px solid #00ff88;
+            border-radius: 10px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .savings-banner svg {
+            width: 24px;
+            height: 24px;
+            fill: #00ff88;
+        }
+
+        .error-message {
+            background: rgba(255, 82, 82, 0.1);
+            border: 1px solid #ff5252;
+            border-radius: 10px;
+            padding: 20px;
+            color: #ff5252;
+            text-align: center;
+        }
+
+        .alternatives-header {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 25px 0 15px;
+            color: #ccd6f6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Ride Aggregator</h1>
+            <p>Compare estimated fares across Uber, Ola, Rapido & InDrive</p>
+        </header>
+
+        <div class="disclaimer">
+            Prices shown are estimates based on distance. Actual app prices may vary due to surge, fees, and demand.
+        </div>
+
+        <section class="search-section">
+            <form id="search-form">
+                <div class="row">
+                    <div class="form-group">
+                        <label for="pickup">Pickup Location</label>
+                        <input type="text" id="pickup" name="pickup" placeholder="e.g. Connaught Place, Delhi" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="dropoff">Drop Location</label>
+                        <input type="text" id="dropoff" name="dropoff" placeholder="e.g. IGI Airport Terminal 3" required>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="form-group">
+                        <label for="priority">Priority</label>
+                        <select id="priority" name="priority">
+                            <option value="balanced">Balanced (Speed + Price)</option>
+                            <option value="speed">Fastest Arrival</option>
+                            <option value="cost">Lowest Price</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="max_price">Max Budget (INR) - Optional</label>
+                        <input type="number" id="max_price" name="max_price" placeholder="e.g. 500">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Exclude Providers</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-item">
+                            <input type="checkbox" name="exclude" value="uber"> Uber
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" name="exclude" value="ola"> Ola
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" name="exclude" value="rapido"> Rapido
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" name="exclude" value="indrive"> InDrive
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn">Compare Rides</button>
+            </form>
+        </section>
+
+        <section id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Comparing fares across all platforms...</p>
+        </section>
+
+        <section id="results" class="results-section"></section>
+    </div>
+
+    <script>
+        const form = document.getElementById('search-form');
+        const loadingSection = document.getElementById('loading');
+        const resultsSection = document.getElementById('results');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const excluded = Array.from(document.querySelectorAll('input[name="exclude"]:checked'))
+                .map(cb => cb.value);
+
+            const maxPrice = document.getElementById('max_price').value;
+            
+            const data = {
+                pickup: document.getElementById('pickup').value,
+                dropoff: document.getElementById('dropoff').value,
+                priority: document.getElementById('priority').value,
+                max_price: maxPrice ? parseFloat(maxPrice) : null,
+                excluded_providers: excluded
+            };
+
+            loadingSection.classList.add('active');
+            resultsSection.classList.remove('active');
+            resultsSection.innerHTML = '';
+
+            try {
+                const response = await fetch('/api/search/structured', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                loadingSection.classList.remove('active');
+
+                if (result.success) {
+                    renderResults(result);
+                } else {
+                    renderError(result.error || 'No rides found');
+                }
+            } catch (error) {
+                loadingSection.classList.remove('active');
+                renderError('Failed to connect to server');
+            }
+        });
+
+        function renderResults(data) {
+            let html = '';
+
+            if (data.negotiation_savings && data.negotiation_savings > 0) {
+                html += `
+                    <div class="savings-banner">
+                        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                        <span>InDrive negotiation could save you ~<strong>₹${data.negotiation_savings}</strong></span>
+                    </div>
+                `;
+            }
+
+            if (data.recommended) {
+                html += renderRecommendedCard(data.recommended);
+            }
+
+            if (data.alternatives && data.alternatives.length > 0) {
+                html += '<h3 class="alternatives-header">Other Options</h3>';
+                data.alternatives.forEach(option => {
+                    html += renderRideCard(option);
+                });
+            }
+
+            resultsSection.innerHTML = html;
+            resultsSection.classList.add('active');
+        }
+
+        function renderRecommendedCard(option) {
+            return `
+                <div class="recommended-card">
+                    <span class="recommended-badge">BEST MATCH</span>
+                    ${renderRideContent(option)}
+                </div>
+            `;
+        }
+
+        function renderRideCard(option) {
+            return `
+                <div class="ride-card">
+                    ${renderRideContent(option)}
+                </div>
+            `;
+        }
+
+        function renderRideContent(option) {
+            const providerClass = option.provider.toLowerCase();
+            const providerInitial = option.provider.charAt(0).toUpperCase();
+
+            let reasonsHtml = option.reasons.map(r => 
+                `<span class="reason-tag">${r}</span>`
+            ).join('');
+
+            if (option.is_negotiated) {
+                reasonsHtml += '<span class="reason-tag negotiated-tag">Negotiated Price</span>';
+            }
+
+            return `
+                <div class="ride-header">
+                    <div class="provider-info">
+                        <div class="provider-logo ${providerClass}">${providerInitial}</div>
+                        <div>
+                            <div class="provider-name">${capitalize(option.provider)}</div>
+                            <div class="vehicle-type">${option.vehicle_type}</div>
+                        </div>
+                    </div>
+                    <div class="price-info">
+                        <div class="price">~₹${option.price}</div>
+                        <div class="price-note">estimated</div>
+                        <div class="eta">${option.eta_minutes} min ETA</div>
+                    </div>
+                </div>
+                <div class="reasons">${reasonsHtml}</div>
+                ${option.deep_link ? `<a href="${option.deep_link}" class="book-btn">Open in App</a>` : ''}
+            `;
+        }
+
+        function renderError(message) {
+            resultsSection.innerHTML = `
+                <div class="error-message">
+                    <p>${message}</p>
+                </div>
+            `;
+            resultsSection.classList.add('active');
+        }
+
+        function capitalize(str) {
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+    </script>
+</body>
+</html>
