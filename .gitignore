@@ -50,3 +50,5 @@ htmlcov/
 *.png
 *.jpg
 graph_output/
+
+.ollama/
