@@ -201,9 +201,99 @@ src/ride_aggregator/
     └── notification.py       # Notification handling
 ```
 
+## NLP Parser & Intent Extraction
+
+The NLP parser extracts ride booking intent from natural language using a dual-mode approach:
+
+```
+User Input: "Get me a ride from Connaught Place to the airport. Prioritize speed, under 400"
+                                    │
+                                    ▼
+                    ┌───────────────────────────────┐
+                    │      RequestParser            │
+                    │  ┌─────────────────────────┐  │
+                    │  │ LLM Mode (Ollama/OpenAI)│  │ ◄── Primary (if configured)
+                    │  └───────────┬─────────────┘  │
+                    │              │ fallback       │
+                    │  ┌───────────▼─────────────┐  │
+                    │  │   Regex Mode            │  │ ◄── Fallback (always works)
+                    │  └─────────────────────────┘  │
+                    └───────────────┬───────────────┘
+                                    │
+                                    ▼
+                    ParsedRideRequest:
+                    - pickup: "Connaught Place"
+                    - dropoff: "airport"  
+                    - priority: "speed"
+                    - max_price: 400
+```
+
+### Regex Algorithm (No LLM Required)
+
+**1. Location Extraction**
+```python
+# Pattern: "from X to Y"
+r"from\s+(.+?)\s+to\s+(.+?)(?:\.|,|$|prioritize|keep|under)"
+
+# Input: "from Connaught Place to the airport"
+# Output: pickup="Connaught Place", dropoff="airport"
+```
+
+**2. Priority Detection**
+```python
+# Speed keywords: ["prioritize speed", "fastest", "quick", "asap", "urgent"]
+# Cost keywords: ["cheapest", "lowest price", "budget", "cheap"]
+
+# "Prioritize speed" → priority="speed"
+# "cheapest option" → priority="cost"
+# Default → priority="balanced"
+```
+
+**3. Price Constraint Extraction**
+```python
+# Patterns:
+r"under\s*(?:rs\.?|inr|₹)?\s*(\d+)"   # "under 400"
+r"keep\s+it\s+under\s*(\d+)"           # "keep it under 400"
+r"budget\s*(?:of|is)?\s*(\d+)"         # "budget 500"
+
+# "keep it under 400" → max_price=400
+```
+
+**4. Provider Exclusion**
+```python
+# Pattern:
+r"(?:no|exclude|avoid|skip)\s+(uber|ola|rapido|indrive)"
+
+# "no rapido" → excluded_providers=["rapido"]
+```
+
+### LLM Mode (Optional)
+
+When Ollama or OpenAI is configured, uses structured prompting:
+
+```python
+SYSTEM_PROMPT = """Extract from natural language:
+- pickup_address: starting location
+- dropoff_address: destination
+- priority: "speed", "cost", or "balanced"
+- max_price: budget limit in INR
+- excluded_providers: list of providers to avoid
+
+Return valid JSON."""
+```
+
+### Why Dual Mode?
+
+| Mode | Pros | Cons |
+|------|------|------|
+| **Regex** | No API needed, fast, deterministic | Limited to known patterns |
+| **LLM** | Handles typos, variations, complex sentences | Requires setup, slower |
+
+The system tries LLM first, automatically falls back to regex if unavailable.
+
 ## How It Works
 
-1. **NLP Parsing**: User input is parsed using GPT-4o-mini (with regex fallback) to extract pickup, dropoff, priority, and constraints.
+1. **NLP Parsing**: User input is parsed using the dual-mode parser to extract pickup, dropoff, priority, and constraints.
 
 2. **Geolocation**: Addresses are converted to lat/lng coordinates using Nominatim (free) or Google Maps API.
 
