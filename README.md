@@ -310,6 +310,8 @@ The system tries LLM first, automatically falls back to regex if unavailable.
 
 ## Scraping Notes
 
+> **Note on Architecture:** This project utilizes local Playwright browser automation to circumvent restricted production APIs. While functional in a local residential environment, production deployment would transition to a dedicated API gateway using rotated residential proxies to bypass data-center IP blocking.
+
 The scrapers use Playwright to simulate real browser interactions:
 
 - Launches headless Chromium with mobile user agent
